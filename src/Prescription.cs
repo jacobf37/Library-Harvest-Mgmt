@@ -4,6 +4,7 @@ using Landis.Library.SiteHarvest;
 using Landis.Library.Succession;
 using Landis.SpatialModeling;
 using log4net;
+using System.Collections.Generic;
 
 namespace Landis.Library.HarvestManagement
 {
@@ -240,6 +241,34 @@ namespace Landis.Library.HarvestManagement
             // spreading are activated.
             // tjs - This is what gets the sites that will be harvested
             
+            //  A stand-aware cutter (e.g. a stand-level residual target) sees every site to be
+            //  cut before any is cut, so the sites are listed first.
+            IStandAwareCutter standCutter = cohortCutter as IStandAwareCutter;
+            if (standCutter != null)
+            {
+                List<ActiveSite> sites = new List<ActiveSite>();
+                if (isSingleRepeatStep)
+                {
+                    foreach (ActiveSite site in stand)
+                        if (stand.IsSiteSetAside(site, this.Name))
+                            sites.Add(site);
+                }
+                else
+                {
+                    foreach (ActiveSite site in SiteSelector.SelectSites(stand))
+                        sites.Add(site);
+                }
+                standCutter.BeginStand(stand, sites);
+                foreach (ActiveSite site in sites)
+                {
+                    HarvestSite(site, stand);
+                    if (!isSingleRepeatStep && this.isSingleRepeatPrescription && cohortCounts.AllSpecies > 0)
+                        stand.SetSiteAside(site, this.Name);
+                }
+                standCutter.EndStand(stand);
+                return;
+            }
+
             if (isSingleRepeatStep)
             {
                 foreach (ActiveSite site in stand)
