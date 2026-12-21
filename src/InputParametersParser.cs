@@ -247,7 +247,7 @@ namespace Landis.Library.HarvestManagement
                 ICohortSelector cohortSelector = ReadCohortSelector(false);
                 ICohortCutter cohortCutter = CreateCohortCutter(cohortSelector);
 
-                Planting.SpeciesList speciesToPlant = ReadDensitySpeciesToPlant();
+                Planting.SpeciesList speciesToPlant = ReadSpeciesToPlant();
 
                 //  Repeat harvest?
                 int repeatParamLineNumber = LineNumber;
@@ -259,7 +259,7 @@ namespace Landis.Library.HarvestManagement
                     ReadCuttingParameters(true);
                     ICohortSelector additionalCohortSelector = ReadCohortSelector(true);
                     ICohortCutter additionalCohortCutter = CreateAdditionalCohortCutter(additionalCohortSelector);
-                    Planting.SpeciesList additionalSpeciesToPlant = ReadDensitySpeciesToPlant();
+                    Planting.SpeciesList additionalSpeciesToPlant = ReadSpeciesToPlant();
                     prescriptions.Add(new SingleRepeatHarvest(name,
                                                               rankingMethod,
                                                               siteSelector,
