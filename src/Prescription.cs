@@ -4,6 +4,7 @@ using Landis.Library.SiteHarvest;
 using Landis.Library.Succession;
 using Landis.SpatialModeling;
 using log4net;
+using System.Collections.Generic;
 
 namespace Landis.Library.HarvestManagement
 {
@@ -277,6 +278,37 @@ namespace Landis.Library.HarvestManagement
             // SelectSites(stand) is where either complete, complete stand spreading, or partial stand
             // spreading are activated.
             // tjs - This is what gets the sites that will be harvested
+
+            bool repeatExactCells = isSingleRepeatStep || (isMultipleRepeatStep && harvestExactCells);
+            bool queueForRepeat = this.isSingleRepeatPrescription || (IsMultipleRepeatPrescription && harvestExactCells);
+
+            //  A stand-aware cutter (e.g. a stand-level residual target) sees every site to be
+            //  cut before any is cut, so the sites are listed first.
+            IStandAwareCutter standCutter = cohortCutter as IStandAwareCutter;
+            if (standCutter != null)
+            {
+                List<ActiveSite> sites = new List<ActiveSite>();
+                if (repeatExactCells)
+                {
+                    foreach (ActiveSite site in stand)
+                        if (stand.IsSiteSetAside(site, this.Name))
+                            sites.Add(site);
+                }
+                else
+                {
+                    foreach (ActiveSite site in SiteSelector.SelectSites(stand))
+                        sites.Add(site);
+                }
+                standCutter.BeginStand(stand, sites);
+                foreach (ActiveSite site in sites)
+                {
+                    HarvestSite(site, stand);
+                    if (!repeatExactCells && queueForRepeat && cohortCounts.AllSpecies > 0)
+                        SiteVars.Stand[site].SetSiteAside(site, this.name);
+                }
+                standCutter.EndStand(stand);
+                return;
+            }
 
             if (isSingleRepeatStep || (isMultipleRepeatStep && harvestExactCells))
             {

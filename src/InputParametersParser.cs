@@ -243,10 +243,11 @@ namespace Landis.Library.HarvestManagement
 
                 bool preventEstablishment  = ReadPreventEstablishment();
 
+                ReadCuttingParameters(false);
                 ICohortSelector cohortSelector = ReadCohortSelector(false);
                 ICohortCutter cohortCutter = CreateCohortCutter(cohortSelector);
 
-                Planting.SpeciesList speciesToPlant = ReadSpeciesToPlant();
+                Planting.SpeciesList speciesToPlant = ReadDensitySpeciesToPlant();
 
                 //  Repeat harvest?
                 int repeatParamLineNumber = LineNumber;
@@ -255,9 +256,10 @@ namespace Landis.Library.HarvestManagement
                     int interval = ValidateRepeatInterval(singleRepeat.Value,
                                                           repeatParamLineNumber,
                                                           harvestTimestep);
+                    ReadCuttingParameters(true);
                     ICohortSelector additionalCohortSelector = ReadCohortSelector(true);
                     ICohortCutter additionalCohortCutter = CreateAdditionalCohortCutter(additionalCohortSelector);
-                    Planting.SpeciesList additionalSpeciesToPlant = ReadSpeciesToPlant();
+                    Planting.SpeciesList additionalSpeciesToPlant = ReadDensitySpeciesToPlant();
                     prescriptions.Add(new SingleRepeatHarvest(name,
                                                               rankingMethod,
                                                               siteSelector,
@@ -319,6 +321,34 @@ namespace Landis.Library.HarvestManagement
 
         //---------------------------------------------------------------------
 
+        /// <summary>
+        /// Hook for a derived parser: returns a ranking method for a name this library does
+        /// not know, or null to use the built-in methods.
+        /// </summary>
+        protected virtual IStandRankingMethod CreateRankingMethod(string name)
+        {
+            return null;
+        }
+
+        /// <summary>
+        /// Hook for a derived parser: reads optional ranking requirements after the built-in
+        /// ones (after MinimumTimeSinceLastHarvest).
+        /// </summary>
+        protected virtual void ReadAdditionalRankingRequirements(IStandRankingMethod rankingMethod)
+        {
+        }
+
+        /// <summary>
+        /// Hook for a derived parser: reads cutting parameters that come just before
+        /// CohortsRemoved (forSingleRepeat: before the single-repeat CohortsRemoved). Used by
+        /// CreateCohortCutter / CreateAdditionalCohortCutter.
+        /// </summary>
+        protected virtual void ReadCuttingParameters(bool forSingleRepeat)
+        {
+        }
+
+        //---------------------------------------------------------------------
+
         protected IStandRankingMethod ReadRankingMethod()
         {
         //1. read which ranking method is chosen- eg. Random and MaxCohortAge
@@ -332,7 +362,11 @@ namespace Landis.Library.HarvestManagement
 
             IStandRankingMethod rankingMethod;
 
-            if (rankingName.Value.Actual == "Economic")
+            //  A derived parser (e.g. Density Harvest) may supply other ranking methods
+            IStandRankingMethod customRanking = CreateRankingMethod(rankingName.Value.Actual);
+            if (customRanking != null)
+                rankingMethod = customRanking;
+            else if (rankingName.Value.Actual == "Economic")
                 rankingMethod = new EconomicRank(ReadEconomicRankTable());
             else if (rankingName.Value.Actual == "MaxCohortAge")
                 rankingMethod = new MaxCohortAge();
@@ -468,6 +502,9 @@ namespace Landis.Library.HarvestManagement
                 //time ranking requirement specified (defined by min_time)
                 rankingMethod.AddRequirement(new MinTimeSinceLastHarvest(min_time));
             }
+
+            //  A derived parser may read more ranking requirements here
+            ReadAdditionalRankingRequirements(rankingMethod);
 
             if(check == true && reqs == false)
             {
@@ -793,7 +830,7 @@ namespace Landis.Library.HarvestManagement
 
         //---------------------------------------------------------------------
 
-        protected ICohortSelector ReadCohortSelector(bool forSingleRepeat)
+        protected virtual ICohortSelector ReadCohortSelector(bool forSingleRepeat)
         {
             InputVar<string> cohortSelection = new InputVar<string>("CohortsRemoved");
             ReadVar(cohortSelection);
@@ -1014,14 +1051,12 @@ namespace Landis.Library.HarvestManagement
                         {
                             string line1 = string.Format("   NOTE: End Year {0} is after the scenario' end year {1}", endTimeVar.Value.String, scenarioEnd);
                             string line2 = string.Format("         on line {0} of the harvest input file...", LineNumber);
+
+                            Model.Core.UI.WriteLine(line1 + line2);
                             List<string> noteList = new List<string>();
                             noteList.Add(line1);
                             noteList.Add(line2);
                             parserNotes.Add(noteList);
-                            throw new InputValueException(endTimeVar.Value.String,
-                                                              string.Format("Year {0} is after the scenario' end year ({1})",
-                                                                            endTimeVar.Value.String,
-                                                                            scenarioEnd));  
                         }
 
                         CheckNoDataAfter("the " + endTimeVar.Name + " column",
