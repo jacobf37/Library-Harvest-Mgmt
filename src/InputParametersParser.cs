@@ -247,7 +247,7 @@ namespace Landis.Library.HarvestManagement
                 ICohortSelector cohortSelector = ReadCohortSelector(false);
                 ICohortCutter cohortCutter = CreateCohortCutter(cohortSelector);
 
-                Planting.SpeciesList speciesToPlant = ReadSpeciesToPlant();
+                Planting.SpeciesList speciesToPlant = ReadPlanting();
 
                 //  Repeat harvest?
                 int repeatParamLineNumber = LineNumber;
@@ -259,7 +259,7 @@ namespace Landis.Library.HarvestManagement
                     ReadCuttingParameters(true);
                     ICohortSelector additionalCohortSelector = ReadCohortSelector(true);
                     ICohortCutter additionalCohortCutter = CreateAdditionalCohortCutter(additionalCohortSelector);
-                    Planting.SpeciesList additionalSpeciesToPlant = ReadSpeciesToPlant();
+                    Planting.SpeciesList additionalSpeciesToPlant = ReadPlanting();
                     prescriptions.Add(new SingleRepeatHarvest(name,
                                                               rankingMethod,
                                                               siteSelector,
@@ -345,6 +345,16 @@ namespace Landis.Library.HarvestManagement
         /// </summary>
         protected virtual void ReadCuttingParameters(bool forSingleRepeat)
         {
+        }
+
+        /// <summary>
+        /// Hook for a derived parser: reads the optional Plant line. The default reads species
+        /// names only (Site Harvest ReadSpeciesToPlant); a derived parser may also read numbers
+        /// to plant, passed to Succession through Planting.SpeciesList.
+        /// </summary>
+        protected virtual Planting.SpeciesList ReadPlanting()
+        {
+            return ReadSpeciesToPlant();
         }
 
         //---------------------------------------------------------------------
