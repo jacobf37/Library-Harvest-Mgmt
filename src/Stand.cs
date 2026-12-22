@@ -604,6 +604,15 @@ namespace Landis.Library.HarvestManagement
         }
 
         /// <summary>
+        /// Sets the stand aside until a year, without shortening a later set-aside that it
+        /// already has (e.g. a repeat harvest).
+        /// </summary>
+        public void SetAsideAtLeastUntil(int year) {
+            if (year > setAsideUntil)
+                setAsideUntil = year;
+        }
+
+        /// <summary>
         /// Update the damage_table for this stand
         /// </summary>
         /// <param name="siteCounts">

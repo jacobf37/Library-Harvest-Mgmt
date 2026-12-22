@@ -357,13 +357,12 @@ namespace Landis.Library.HarvestManagement
                         //if there was a stand-adjacency constraint on this stand, enforce:
                         foreach (IRequirement r in selectedPrescription.Prescription.StandRankingMethod.Requirements) {
                             //look for stand-adacency constraint in list r ranking methods
-                            if (r.ToString() == "Landis.Harvest.StandAdjacency") {
+                            if (r is StandAdjacency) {
                                 StandAdjacency sa = (StandAdjacency) r;
                                 //set-aside every stand in this stand's neighbor-list for the specified number of years
                                 
                                 //IF siteselection = some type of spreading, freeze the spread-list of neighbors
-                                if (selectedPrescription.Prescription.SiteSelectionMethod.ToString() == "Landis.Harvest.CompleteStandSpreading"                                 
-                                    || selectedPrescription.Prescription.SiteSelectionMethod.ToString() == "Landis.Harvest.PartialStandSpreading") {
+                                if (selectedPrescription.Prescription.SiteSelectionMethod is StandSpreading) {
                                     
                                     //freeze every stand in the neighbor list
                                     StandSpreading ss = (StandSpreading) selectedPrescription.Prescription.SiteSelectionMethod;
@@ -371,14 +370,14 @@ namespace Landis.Library.HarvestManagement
                                     //if it's spreading, go through the UnharvestedNeighbors list that was built during the site-selection spread
                                     foreach (Stand n_stand in ss.UnharvestedNeighbors) {
                                             //Model.Core.UI.WriteLine("SPREAD setting aside {0}", n_stand.MapCode);
-                                        n_stand.SetAsideUntil(Model.Core.CurrentTime + sa.SetAside);
+                                        n_stand.SetAsideAtLeastUntil(Model.Core.CurrentTime + sa.SetAside);
                                     }
                                 }
                                 else {
                                     //if it's not a spreading, just take all of the stand's neighbors
                                     foreach (Stand n_stand in stand.Neighbors) {
                                             //Model.Core.UI.WriteLine("NON-SPREAD setting aside {0}", n_stand.MapCode);
-                                        n_stand.SetAsideUntil(Model.Core.CurrentTime + sa.SetAside);
+                                        n_stand.SetAsideAtLeastUntil(Model.Core.CurrentTime + sa.SetAside);
                                     }
                                 }
                                 //found and implemented the stand adjacency, so break out of the requirements list

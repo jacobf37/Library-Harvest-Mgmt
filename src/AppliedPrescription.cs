@@ -243,7 +243,8 @@ namespace Landis.Library.HarvestManagement
                     }
                     // tjs 2009.02.22 - Adding check for rejected prescription
                     if (temp.Harvested || temp.IsSetAside
-                        || temp.IsRejectedPrescriptionName(this.prescription.Name)) {
+                        || temp.IsRejectedPrescriptionName(this.prescription.Name)
+                        || ! MeetsHarvestTimeRequirements(temp)) {
                         highestUnharvestedStand++;
                     } else {
                         if (rankings[highestUnharvestedStand].Rank > 0) {
@@ -258,6 +259,22 @@ namespace Landis.Library.HarvestManagement
                 //  End of rankings array so no more unharvested stands
                 return false;
             }
+        }
+
+        //---------------------------------------------------------------------
+
+        /// <summary>
+        /// Checks the requirements that depend on what has been harvested so far in the
+        /// current timestep (rankings are computed once, before any stand is harvested).
+        /// </summary>
+        private bool MeetsHarvestTimeRequirements(Stand stand)
+        {
+            foreach (IRequirement requirement in prescription.StandRankingMethod.Requirements) {
+                IHarvestTimeRequirement check = requirement as IHarvestTimeRequirement;
+                if (check != null && ! check.MetAtHarvest(stand))
+                    return false;
+            }
+            return true;
         }
 
         //---------------------------------------------------------------------
@@ -391,7 +408,8 @@ namespace Landis.Library.HarvestManagement
             //get the highest ranked unharvested stand
             Stand stand = rankings[highestUnharvestedStand].Stand;
             if (rankings[highestUnharvestedStand].Rank > 0) {
-                if (!stand.IsSetAside) {
+                //  Checked again here because repeat harvests may have cut since the last check
+                if (!stand.IsSetAside && MeetsHarvestTimeRequirements(stand)) {
                     // set the global current rank so it can be taken by 
                     // Prescription.Harvest and applied 
                     // to this harvest event

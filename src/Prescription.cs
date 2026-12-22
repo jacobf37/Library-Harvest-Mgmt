@@ -370,6 +370,12 @@ namespace Landis.Library.HarvestManagement
                                     SiteVars.CohortsDamaged[site],
                                     stand.LastAreaHarvested);
                 HarvestExtensionMain.OnSiteHarvest(this, site);
+                foreach (IRequirement requirement in rankingMethod.Requirements)
+                {
+                    IHarvestTimeRequirement tracked = requirement as IHarvestTimeRequirement;
+                    if (tracked != null)
+                        tracked.SiteHarvested(site);
+                }
             }
 
             if (speciesToPlant != null)

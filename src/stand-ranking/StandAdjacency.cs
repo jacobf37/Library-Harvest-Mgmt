@@ -38,13 +38,10 @@ namespace Landis.Library.HarvestManagement
         bool IRequirement.MetBy(Stand stand)
         {
 			//Model.Core.UI.WriteLine("checking stand {0}", stand.MapCode);
-			//get list of neighboring stands (must cast from enum)
-			List<Stand> neighbor_stands = new List<Stand>();
-			neighbor_stands = (List<Stand>) stand.Neighbors;
+			//copy the list of neighboring stands, so the stand's own list is not changed
+			List<Stand> neighbor_stands = new List<Stand>(stand.Neighbors);
 			//add ma_neighbors to this list as well, to check with all the neighboring stands that are in a different management area
-			foreach (Stand n_stand in stand.MaNeighbors) {
-				neighbor_stands.Add(n_stand);
-			}
+			neighbor_stands.AddRange(stand.MaNeighbors);
 			//loop through neighbor stands (including ma_neighbors), if one is too young then return false
 			foreach (Stand n_stand in neighbor_stands) {
 				//if n_stand is too young, return false (breaking out of loop as soon as one neighbor fails)

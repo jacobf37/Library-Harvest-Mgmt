@@ -138,6 +138,8 @@ namespace Landis.Library.HarvestManagement
             InputVar<string> standMap = new InputVar<string>("Stands");
             ReadVar(standMap);
             parameters.StandMap = standMap.Value;
+            //  A derived parser may read more parameters here
+            ReadParametersBeforePrescriptions();
             //first read the prescription
             ReadPrescriptions(parameters.Prescriptions, timestep.Value.Actual);
             //then read the implementation
@@ -328,6 +330,14 @@ namespace Landis.Library.HarvestManagement
         protected virtual IStandRankingMethod CreateRankingMethod(string name)
         {
             return null;
+        }
+
+        /// <summary>
+        /// Hook for a derived parser: reads optional parameters between Stands and the first
+        /// prescription.
+        /// </summary>
+        protected virtual void ReadParametersBeforePrescriptions()
+        {
         }
 
         /// <summary>
